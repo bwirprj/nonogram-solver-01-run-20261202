@@ -10,30 +10,15 @@ import { EMPTY, FILLED, UNKNOWN, lineClue, search } from './nonogram.mjs';
 
 // Total line solves allowed for one run of ten puzzles. Fixed on purpose: a
 // clock cap would give different grids on two runs of the same input.
-const TOTAL_LINE_SOLVES = 2000000;
+const TOTAL_LINE_SOLVES = 200000;
 
 /**
- * Split a fixed work budget across puzzles by cell count, largest first.
- * Returns one integer budget per puzzle, summing to at most `total`. The
- * allocation depends only on the puzzle dimensions, never on elapsed time.
+ * Give every puzzle the same fixed line-solve cap. The cap depends only on the
+ * constant above, not on the clock or on other puzzles, so the allocation is
+ * deterministic and two runs solve the same cells in the same order.
  */
 export function allocateBudgets(puzzles, total = TOTAL_LINE_SOLVES) {
-  const order = puzzles.map((p, index) => ({ index, cells: p.width * p.height }));
-  order.sort((a, b) => b.cells - a.cells || a.index - b.index);
-  const weight = order.reduce((sum, e) => sum + e.cells, 0);
-  const budgets = new Array(puzzles.length).fill(0);
-  let left = total;
-  for (let k = 0; k < order.length; k++) {
-    const entry = order[k];
-    if (k === order.length - 1) {
-      budgets[entry.index] = left;
-      break;
-    }
-    const share = Math.floor((total * entry.cells) / weight);
-    budgets[entry.index] = share;
-    left -= share;
-  }
-  return budgets;
+  return puzzles.map(() => total);
 }
 
 /** True when every row and column of a grid matches its clue exactly. */
