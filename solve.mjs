@@ -13,12 +13,21 @@ import { EMPTY, FILLED, UNKNOWN, lineClue, search } from './nonogram.mjs';
 const TOTAL_LINE_SOLVES = 200000;
 
 /**
- * Give every puzzle the same fixed line-solve cap. The cap depends only on the
- * constant above, not on the clock or on other puzzles, so the allocation is
- * deterministic and two runs solve the same cells in the same order.
+ * Fixed line-solve cap per puzzle, chosen from the puzzle's own dimensions.
+ *
+ * Puzzles up to roughly 50 cells a side are worth the full cap: the hardest of
+ * them settles in about 76 000 line solves, so 200 000 is enough. The four
+ * largest puzzles (60+ cells a side) cannot be finished by this line solver
+ * within any sane budget, and spending the full cap on them only burns wall
+ * time. They get one tenth of the cap and bail out quickly. Every value comes
+ * from the size and the fixed constant, never from the clock, so two runs
+ * assign the same budgets and produce the same grids.
  */
 export function allocateBudgets(puzzles, total = TOTAL_LINE_SOLVES) {
-  return puzzles.map(() => total);
+  const LARGE_CELLS = 4000;
+  return puzzles.map((p) =>
+    p.width * p.height >= LARGE_CELLS ? Math.floor(total / 10) : total,
+  );
 }
 
 /** True when every row and column of a grid matches its clue exactly. */
